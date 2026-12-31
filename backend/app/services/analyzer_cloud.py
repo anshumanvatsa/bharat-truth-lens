@@ -2,7 +2,7 @@
 analyzer_cloud.py — Lightweight production analyzer (no PyTorch/transformers)
 
 Uses:
-  - Groq API (LLaMA-3.1-8B) for claim classification + explanation
+  - Groq API (GPT-OSS 20B) for claim classification + explanation
   - Wikipedia REST API for evidence retrieval
   - Tavily API for web evidence
 
@@ -19,6 +19,10 @@ load_dotenv()
 
 GROQ_API_KEY  = os.getenv("GROQ_API_KEY", "")
 TAVILY_API_KEY = os.getenv("TAVILY_API_KEY", "")
+
+# Groq retires models regularly (https://console.groq.com/docs/deprecations).
+# Set GROQ_MODEL to switch without a code change.
+GROQ_MODEL = os.getenv("GROQ_MODEL") or "openai/gpt-oss-20b"
 
 WIKI_HEADERS = {
     "User-Agent": "Mozilla/5.0 (compatible; BharatTruthLens/1.0; research)"
@@ -166,7 +170,7 @@ def tavily_search(statement: str) -> list:
 
 def groq_analyze(claim: str, evidence: list) -> dict:
     """
-    Use Groq LLaMA-3 to:
+    Use a Groq-hosted LLM to:
     1. Classify the claim (TRUE / FALSE / MISLEADING)
     2. Explain the verdict using the evidence
     Returns parsed result dict.
@@ -200,12 +204,15 @@ REASON: 2-3 sentences explaining your verdict, citing the evidence.
         from groq import Groq
         client   = Groq(api_key=GROQ_API_KEY)
         response = client.chat.completions.create(
-            model="llama-3.1-8b-instant",
+            model=GROQ_MODEL,
             messages=[{"role": "user", "content": prompt}],
-            max_tokens=220,
+            # Reasoning models spend part of this budget before the visible answer
+            max_completion_tokens=1024,
             temperature=0.1,
         )
-        text = response.choices[0].message.content.strip()
+        text = (response.choices[0].message.content or "").replace("*", "").strip()
+        if not text:
+            raise ValueError("empty response from Groq")
         return _parse_groq_response(text, claim, evidence)
     except Exception as e:
         print(f"[GroqAnalyzer] Error: {e}")
@@ -278,8 +285,7 @@ def _fallback_result(claim: str, evidence: list) -> dict:
     severity = compute_severity(claim, evidence_texts)
     return {
         "summary": (
-            "Verdict: MISLEADING\n"
-            "Confidence: LOW\n"
+            "Verdict: NOT CHECKED\n"
             "Reason: Analysis service temporarily unavailable. "
             "Please review the evidence sources manually."
         ),
@@ -307,7 +313,7 @@ def analyze_claim_cloud(statement: str) -> dict:
     """
     Cloud-lightweight claim analysis.
     No PyTorch, no transformers, no local models.
-    Uses Groq (LLaMA-3) + Wikipedia + Tavily.
+    Uses Groq (GPT-OSS 20B) + Wikipedia + Tavily.
     """
     statement = statement.strip()
 
