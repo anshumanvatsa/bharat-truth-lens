@@ -5,11 +5,12 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # =========================================================
-# GROQ API (primary for production — free, fast LLaMA-3)
+# GROQ API (primary for production — free, fast)
 # LOCAL LLAMA (fallback for offline/local use)
 # =========================================================
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
+GROQ_MODEL   = os.getenv("GROQ_MODEL") or "openai/gpt-oss-20b"
 
 # Use Groq if API key is configured
 USE_GROQ = bool(GROQ_API_KEY)
@@ -96,21 +97,21 @@ def compute_severity(claim: str, evidence_texts: list) -> dict:
 
 
 # =========================================================
-# GROQ CLOUD INFERENCE (LLaMA-3.1 8B)
+# GROQ CLOUD INFERENCE
 # =========================================================
 
 def _run_groq(prompt: str) -> str:
-    """Call Groq API (free tier) with LLaMA-3.1-8B-Instant model."""
+    """Call Groq API (free tier) with the model set in GROQ_MODEL."""
     try:
         from groq import Groq
         client   = Groq(api_key=GROQ_API_KEY)
         response = client.chat.completions.create(
-            model="llama-3.1-8b-instant",
+            model=GROQ_MODEL,
             messages=[{"role": "user", "content": prompt}],
-            max_tokens=180,
+            max_completion_tokens=1024,
             temperature=0.2,
         )
-        return response.choices[0].message.content.strip()
+        return (response.choices[0].message.content or "").replace("*", "").strip()
     except Exception as e:
         print(f"[Groq] API error: {e}")
         return ""
@@ -146,7 +147,7 @@ def llama_reason(claim: str, evidence: list) -> dict:
     Generate a fact-checking explanation for the given claim.
 
     Priority:
-    1. Groq API (LLaMA-3.1-8B) if GROQ_API_KEY is set in .env
+    1. Groq API if GROQ_API_KEY is set in .env
     2. Local llama.gguf if file exists
     3. Hardcoded fallback message
 

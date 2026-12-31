@@ -54,7 +54,7 @@
 
 ### 🔥 Full-Stack Production Deployment
 - **Vercel** (frontend) + **Render** (backend) + **MongoDB Atlas** (database) — all free tier
-- **Groq API (LLaMA-3.1-8B)** — cloud LLM for AI reasoning without local GPU
+- **Groq API (GPT-OSS 20B)** — cloud LLM for AI reasoning without local GPU
 - **Wikipedia + Tavily** dual evidence retrieval for Indian and global sources
 - **Source credibility weighting** — Wikipedia(0.95) → unknown(0.50)
 
@@ -86,7 +86,7 @@
 | Page | Route | Production Status | Notes |
 |------|-------|:-----------------:|-------|
 | 🏠 **Home** | `/` | ✅ **Fully Live** | Animated hero, civic metrics dashboard |
-| 🔍 **AI Analyzer** | `/analyzer` | ✅ **Fully Live** | Groq LLaMA-3 + Wikipedia + Tavily evidence |
+| 🔍 **AI Analyzer** | `/analyzer` | ✅ **Fully Live** | Groq GPT-OSS 20B + Wikipedia + Tavily evidence |
 | 🗳️ **Election Pulse** | `/election-pulse` | ✅ **Fully Live** | Real 1-person-1-vote, live pie + bar charts |
 | 🔐 **Login** | `/login` | ✅ **Fully Live** | JWT-authenticated, MongoDB-backed |
 | 📝 **Sign Up** | `/signup` | ✅ **Fully Live** | Age group + all 36 states/UTs collected |
@@ -110,10 +110,10 @@ The production backend (Render free tier, 512MB RAM) uses a **lightweight cloud 
 | Semantic similarity (all-MiniLM-L6-v2) | ✅ Available | ❌ Removed — sentence-transformers needs ~100MB |
 | Source credibility hybrid override | ✅ Available | ❌ Removed — depends on above |
 | Evidence retrieval (Wikipedia + Tavily) | ✅ Available | ✅ Available |
-| LLaMA-3 reasoning (Groq API) | ✅ Available | ✅ Available — now also does classification |
+| LLM reasoning (Groq API) | ✅ Available | ✅ Available — now also does classification |
 | Dynamic severity scoring | ✅ Available | ✅ Available |
 
-**In production**, claim classification is handled by **Groq LLaMA-3.1-8B** reading the claim + evidence directly. This is a different (larger parameter) model than DistilBERT, but not fine-tuned on the LIAR political dataset. Evidence retrieval quality is identical.
+**In production**, claim classification is handled by **Groq GPT-OSS 20B** reading the claim + evidence directly. This is a different (larger parameter) model than DistilBERT, but not fine-tuned on the LIAR political dataset. Evidence retrieval quality is identical.
 
 **To run the full research pipeline locally:**
 ```bash
@@ -153,7 +153,7 @@ The router auto-detects and switches to the full V-D pipeline when the local Dis
 │                                                           │
 │  ┌─────────────────────────────────────────────────┐    │
 │  │           Analyze Claim Flow                      │    │
-│  │  PRODUCTION:   Groq LLaMA-3 + Wikipedia + Tavily │    │
+│  │  PRODUCTION:   Groq GPT-OSS + Wikipedia + Tavily │    │
 │  │  LOCAL/FULL:   DistilBERT → Evidence → Semantic  │    │
 │  │                → Credibility → Groq explanation  │    │
 │  └─────────────────────────────────────────────────┘    │
@@ -161,7 +161,7 @@ The router auto-detects and switches to the full V-D pipeline when the local Dis
                │                       │
 ┌──────────────▼────┐       ┌──────────▼────────────────┐
 │  MongoDB Atlas    │       │  External APIs             │
-│  - users          │       │  - Groq (LLaMA-3)         │
+│  - users          │       │  - Groq (GPT-OSS 20B)     │
 │  - pm_votes       │       │  - Wikipedia REST          │
 │  (free 512MB)     │       │  - Tavily Search           │
 └───────────────────┘       └────────────────────────────┘
@@ -288,7 +288,7 @@ Full interactive docs: **[bharat-truth-lens.onrender.com/docs](https://bharat-tr
 | Layer | Technology | Notes |
 |-------|-----------|-------|
 | ML Model (local) | DistilBERT fine-tuned on LIAR | 6-class → binary, local only |
-| ML Model (cloud) | Groq LLaMA-3.1-8B-Instant | Via API, no GPU needed |
+| ML Model (cloud) | Groq GPT-OSS 20B | Via API, no GPU needed |
 | Evidence | Wikipedia REST + Tavily Search | Dual retrieval |
 | Backend | FastAPI + Uvicorn | Async Python |
 | Auth | JWT (python-jose) + bcrypt (passlib) | 24h tokens |
